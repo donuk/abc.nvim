@@ -28,6 +28,30 @@ use {
 }
 ```
 
+## Transposing
+
+```vim
+:[range]AbcTranspose {amount} [diatonic] [flats]
+```
+
+The range defaults to the whole buffer. `{amount}` may be negative.
+
+- `:AbcTranspose 2` transposes up two semitones, changing the `K:` line.
+- `:AbcTranspose -3 flats` goes down three semitones, preferring flat keys.
+- `:'<,'>AbcTranspose 2 diatonic` moves notes up two scale steps and leaves the key alone.
+
+Transposing a range that doesn't include its `K:` line treats the music as
+being in C, so include the header when transposing part of a tune.
+
+Counts can't be negative in normal mode, so there are up and down mappings.
+None are bound by default; the count is the amount (default 1). In normal mode
+they act on the whole buffer, in visual mode on the selection:
+
+```lua
+vim.keymap.set({ "n", "x" }, "<leader>tu", "<Plug>(AbcTransposeUp)")
+vim.keymap.set({ "n", "x" }, "<leader>td", "<Plug>(AbcTransposeDown)")
+```
+
 ## Configuration
 
 ```lua
