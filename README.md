@@ -117,8 +117,8 @@ Context is skipped when the range starts at an `X:` line. To turn it off, set
 setting for that run: `:7,9AbcRekey! C`.
 
 The context is not written back, so a range that doesn't include its `K:`
-line keeps the old key signature. Transposing part of a tune therefore still
-needs the `K:` line in the range, or the key won't match the notes.
+line keeps the old key signature. Transposing handles this by keeping the key
+and adding accidentals (see above).
 
 ## Playing
 
