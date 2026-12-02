@@ -67,9 +67,9 @@ That gives these mappings:
 | `<leader>ap`        | `:AbcPlay` (range is the selection)         |
 | `<leader>as`        | `:AbcStop`                                  |
 
-The plugin calls `setup_mappings("<leader>a")` from `after/plugin/abc.lua`, so
-these are bound by default. Call it with a different prefix, or map the
-`<Plug>`s yourself if you want something else. `<Plug>(AbcTransposeUp)` and
+Nothing is bound until you call `setup_mappings`; put the call in your own
+config (e.g. `after/plugin/abc.lua`) with whichever prefix you like. You can
+also map the `<Plug>`s yourself. `<Plug>(AbcTransposeUp)` and
 `<Plug>(AbcTransposeDown)` do the chromatic transposes,
 `<Plug>(AbcTransposeDiatonicUp)` and `<Plug>(AbcTransposeDiatonicDown)` the
 diatonic ones.
