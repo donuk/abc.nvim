@@ -45,16 +45,31 @@ Transposing a range that doesn't include its `K:` line treats the music as
 being in C, so include the header when transposing part of a tune.
 
 Counts can't be negative in normal mode, so there are up and down mappings.
-None are bound by default; the count is the amount (default 1). In normal mode
-they act on the whole buffer, in visual mode on the selection:
+The count is the amount (default 1). In normal mode they act on the whole
+buffer, in visual mode on the selection. `setup_mappings` binds them, along
+with the other commands, under a prefix:
 
 ```lua
-vim.keymap.set({ "n", "x" }, "<leader>tu", "<Plug>(AbcTransposeUp)")
-vim.keymap.set({ "n", "x" }, "<leader>td", "<Plug>(AbcTransposeDown)")
+require("abc").setup_mappings("<leader>a")
 ```
 
-`<Plug>(AbcTransposeDiatonicUp)` and `<Plug>(AbcTransposeDiatonicDown)` do the
-same diatonically.
+That gives these mappings:
+
+| Key                 | Action                                      |
+| ------------------- | ------------------------------------------- |
+| `<leader>au` / `ad` | transpose up / down [count]                 |
+| `<leader>aU` / `aD` | transpose up / down diatonically [count]    |
+| `<leader>ar`        | `:AbcRekey {key}` (also in visual mode)     |
+| `<leader>ab`        | `:AbcRebar {beats}` (also in visual mode)   |
+| `<leader>ap`        | `:AbcPlay` (range is the selection)         |
+| `<leader>as`        | `:AbcStop`                                  |
+
+The plugin calls `setup_mappings("<leader>a")` from `after/plugin/abc.lua`, so
+these are bound by default. Call it with a different prefix, or map the
+`<Plug>`s yourself if you want something else. `<Plug>(AbcTransposeUp)` and
+`<Plug>(AbcTransposeDown)` do the chromatic transposes,
+`<Plug>(AbcTransposeDiatonicUp)` and `<Plug>(AbcTransposeDiatonicDown)` the
+diatonic ones.
 
 ## Other transforms
 
