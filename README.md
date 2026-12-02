@@ -71,12 +71,48 @@ Both default to the whole buffer and need an abc-tools version that includes
 `abc_transform.py` (run `:AbcInstall` to update). Like transposing, they
 reformat the text they touch.
 
+`:AbcTranspose`, `:AbcRekey`, `:AbcRebar` and the mappings all run
+`abc_transform.py`. You can call it directly with any number of operations,
+which are applied left to right:
+
+```vim
+:[range]AbcTransform {operation ...}
+:AbcTransform transpose -3 --flats rekey Cmin
+:AbcTransform --load ~/abc/my_transform.py transpose 2
+```
+
+`--load FILE` runs your own transformer; see `custom/bar_ramp.py` in abc-tools.
+
+## Playing
+
+```vim
+:[range]AbcPlay [abc2wav options]
+:AbcStop
+```
+
+`:AbcPlay` renders the range (default the whole buffer) to a wav file with
+`abc2wav.py` and plays it. Options are passed to `abc2wav.py`, e.g.
+`:AbcPlay --tune 2 --wave triangle`. Starting a new one stops the previous.
+`:AbcStop` stops playback.
+
+The `wav_player` setting decides how the wav is played. The default,
+`":AbcPlayWav"`, runs `:AbcPlayWav {file}`, which uses the first of `paplay`,
+`pw-play`, `aplay`, `afplay`, `ffplay`, `mpv`, `play` and `cvlc` it finds. Other values:
+
+```lua
+wav_player = ":MyCommand"                  -- an Ex command, given the file
+wav_player = { "mpv", "--no-video" }       -- a command; the file is appended
+wav_player = "afplay"                      -- same, with no options
+wav_player = function(file) ... end        -- your own function
+```
+
 ## Configuration
 
 ```lua
 require("abc").setup({
   message = "Hello, world!",
   python = "python3",
+  wav_player = ":AbcPlayWav",
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
   abc_tools_dir = vim.fn.stdpath("data") .. "/abc.nvim/abc-tools",
 })

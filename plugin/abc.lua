@@ -18,6 +18,33 @@ end, {
   desc = "Transpose ABC notation: {amount} [diatonic] [flats]",
 })
 
+vim.api.nvim_create_user_command("AbcTransform", function(cmd)
+  require("abc.tools").transform_command(cmd)
+end, {
+  nargs = "+",
+  range = "%",
+  complete = function()
+    return { "transpose", "rekey", "rebar", "--load" }
+  end,
+  desc = "Run abc_transform.py operations on the range: {operation ...}",
+})
+
+vim.api.nvim_create_user_command("AbcPlay", function(cmd)
+  require("abc.tools").play_lines(cmd.line1, cmd.line2, cmd.fargs)
+end, {
+  nargs = "*",
+  range = "%",
+  desc = "Play the range as audio; arguments are passed to abc2wav.py",
+})
+
+vim.api.nvim_create_user_command("AbcPlayWav", function(cmd)
+  require("abc.player").play_wav(cmd.fargs[1])
+end, { nargs = 1, complete = "file", desc = "Play a wav file with the first player found" })
+
+vim.api.nvim_create_user_command("AbcStop", function()
+  require("abc.player").stop()
+end, { desc = "Stop the running wav player" })
+
 vim.api.nvim_create_user_command("AbcRekey", function(cmd)
   require("abc.tools").rekey_command(cmd)
 end, {
