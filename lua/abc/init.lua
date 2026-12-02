@@ -12,10 +12,29 @@ function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
 end
 
+local function current_range()
+  if vim.fn.mode():match("^[vV\22]") then
+    local first, last = vim.fn.line("v"), vim.fn.line(".")
+    if first > last then
+      first, last = last, first
+    end
+    vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+    return first, last
+  end
+  return 1, vim.fn.line("$")
+end
+
+local function rebar_range(first, last, beats)
+  if not beats or beats <= 0 or beats ~= math.floor(beats) then
+    return vim.notify("AbcRebar: argument must be a positive integer", vim.log.levels.ERROR)
+  end
+  require("abc.tools").rebar_lines(first, last, beats)
+end
+
 -- Set up mappings under `prefix`, e.g. setup_mappings("<leader>a") gives
--- <leader>au, <leader>ad, <leader>ar and so on. Transpose maps accept a count
--- in normal mode and act on the selection in visual mode; rekey and rebar
--- prompt on the command line, so they take the range there too.
+-- <leader>au, <leader>ad, <leader>ar and so on. Transpose and rebar maps
+-- accept a count in normal mode and act on the selection in visual mode;
+-- rekey prompts on the command line, so it takes the range there too.
 function M.setup_mappings(prefix)
   prefix = prefix or "<leader>a"
   local mappings = {
@@ -24,7 +43,21 @@ function M.setup_mappings(prefix)
     { { "n", "x" }, "U", "<Plug>(AbcTransposeDiatonicUp)", "transpose up diatonically [count]" },
     { { "n", "x" }, "D", "<Plug>(AbcTransposeDiatonicDown)", "transpose down diatonically [count]" },
     { { "n", "x" }, "r", ":AbcRekey ", "rekey to {key}" },
-    { { "n", "x" }, "b", ":AbcRebar ", "rebar every {beats} beats" },
+    {
+      { "n", "x" },
+      "b",
+      function()
+        local beats = vim.v.count
+        local first, last = current_range()
+        if beats > 0 then
+          return rebar_range(first, last, beats)
+        end
+        vim.ui.input({ prompt = "Rebar every n beats: " }, function(input)
+          rebar_range(first, last, tonumber(input))
+        end)
+      end,
+      "rebar every [count] beats, or prompt for the beats",
+    },
     { { "n", "x" }, "p", ":AbcPlay<CR>", "play" },
     { { "n" }, "s", ":AbcStop<CR>", "stop playing" },
   }

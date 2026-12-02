@@ -60,7 +60,7 @@ That gives these mappings:
 | `<leader>au` / `ad` | transpose up / down [count]                 |
 | `<leader>aU` / `aD` | transpose up / down diatonically [count]    |
 | `<leader>ar`        | `:AbcRekey {key}` (also in visual mode)     |
-| `<leader>ab`        | `:AbcRebar {beats}` (also in visual mode)   |
+| `<leader>ab`        | rebar every [count] beats, or prompt        |
 | `<leader>ap`        | `:AbcPlay` (range is the selection)         |
 | `<leader>as`        | `:AbcStop`                                  |
 
