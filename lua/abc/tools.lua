@@ -14,18 +14,25 @@ end
 
 function M.install()
   local cfg = config()
-  local cmd
+  local steps
   if vim.uv.fs_stat(cfg.abc_tools_dir .. "/.git") then
-    cmd = { "git", "-C", cfg.abc_tools_dir, "pull", "--ff-only" }
+    -- fetch and reset rather than pull, so a force-pushed upstream still updates
+    local git = { "git", "-C", cfg.abc_tools_dir }
+    steps = {
+      vim.list_extend(vim.list_slice(git), { "fetch", "--depth", "1", "origin", "HEAD" }),
+      vim.list_extend(vim.list_slice(git), { "reset", "--hard", "FETCH_HEAD" }),
+    }
   else
     vim.fn.mkdir(vim.fn.fnamemodify(cfg.abc_tools_dir, ":h"), "p")
-    cmd = { "git", "clone", "--depth", "1", cfg.abc_tools_repo, cfg.abc_tools_dir }
+    steps = { { "git", "clone", "--depth", "1", cfg.abc_tools_repo, cfg.abc_tools_dir } }
   end
 
-  local res = vim.system(cmd, { text = true }):wait()
-  if res.code ~= 0 then
-    vim.notify("abc-tools install failed:\n" .. (res.stderr or ""), vim.log.levels.ERROR)
-    return false
+  for _, cmd in ipairs(steps) do
+    local res = vim.system(cmd, { text = true }):wait()
+    if res.code ~= 0 then
+      vim.notify("abc-tools install failed:\n" .. (res.stderr or ""), vim.log.levels.ERROR)
+      return false
+    end
   end
   vim.notify("abc-tools installed in " .. cfg.abc_tools_dir, vim.log.levels.INFO)
   return true
