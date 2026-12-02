@@ -84,6 +84,24 @@ which are applied left to right:
 
 `--load FILE` runs your own transformer; see `custom/bar_ramp.py` in abc-tools.
 
+## Ranges and header context
+
+Transforming or playing part of a tune needs the tune's header: the meter,
+default note length and key decide which notes get accidentals, where bars
+fall and how fast it plays. When a range starts partway through a tune, the
+plugin sends the info fields (`X:`, `T:`, `M:`, `L:`, `K:`, ... but not lyrics)
+from the tune's `X:` line up to the range as context, then removes them from
+the result, so only the range is replaced. `K:` lines on their own line earlier
+in the tune are included too; inline `[K:...]` fields are not.
+
+Context is skipped when the range starts at an `X:` line. To turn it off, set
+`include_headers = false`, or add `!` to a command to do the opposite of the
+setting for that run: `:7,9AbcRekey! C`.
+
+The context is not written back, so a range that doesn't include its `K:`
+line keeps the old key signature. Transposing part of a tune therefore still
+needs the `K:` line in the range, or the key won't match the notes.
+
 ## Playing
 
 ```vim
@@ -113,6 +131,7 @@ wav_player = function(file) ... end        -- your own function
 require("abc").setup({
   python = "python3",
   wav_player = ":AbcPlayWav",
+  include_headers = true,
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
   abc_tools_dir = vim.fn.stdpath("data") .. "/abc.nvim/abc-tools",
 })

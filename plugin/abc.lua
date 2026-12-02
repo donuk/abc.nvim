@@ -12,6 +12,7 @@ vim.api.nvim_create_user_command("AbcTranspose", function(cmd)
 end, {
   nargs = "+",
   range = "%",
+  bang = true,
   complete = function()
     return { "diatonic", "flats" }
   end,
@@ -23,6 +24,7 @@ vim.api.nvim_create_user_command("AbcTransform", function(cmd)
 end, {
   nargs = "+",
   range = "%",
+  bang = true,
   complete = function()
     return { "transpose", "rekey", "rebar", "--load" }
   end,
@@ -30,10 +32,11 @@ end, {
 })
 
 vim.api.nvim_create_user_command("AbcPlay", function(cmd)
-  require("abc.tools").play_lines(cmd.line1, cmd.line2, cmd.fargs)
+  require("abc.tools").play_command(cmd)
 end, {
   nargs = "*",
   range = "%",
+  bang = true,
   desc = "Play the range as audio; arguments are passed to abc2wav.py",
 })
 
@@ -50,6 +53,7 @@ vim.api.nvim_create_user_command("AbcRekey", function(cmd)
 end, {
   nargs = 1,
   range = "%",
+  bang = true,
   desc = "Change the key signature, keeping the sounding pitches: {key}",
 })
 
@@ -58,6 +62,7 @@ vim.api.nvim_create_user_command("AbcRebar", function(cmd)
 end, {
   nargs = 1,
   range = "%",
+  bang = true,
   desc = "Redraw barlines every {beats} beats",
 })
 

@@ -76,11 +76,71 @@ local function transpose_args(amount, opts)
   return args
 end
 
-function M.transform_lines(line1, line2, args)
+-- Marks where the real range starts in the input when header context is prepended.
+local MARKER = "%abc.nvim-range-start"
+
+-- Info fields that make up a tune's header, as opposed to lyrics and symbol lines.
+local function is_header_field(line)
+  local name = line:match("^(%a):")
+  return name ~= nil and name ~= "w" and name ~= "W" and name ~= "s"
+end
+
+-- The info fields (X:, M:, L:, K:, ...) from the start of the tune containing
+-- `line1` up to the line before it, so a range starting mid-tune still knows
+-- its meter, default note length and key.
+local function header_context(buf, line1, range)
+  if line1 <= 1 then
+    return {}
+  end
+  for _, line in ipairs(range) do
+    if line:match("%S") then
+      if line:match("^X:") then
+        return {}
+      end
+      break
+    end
+  end
+  local before = vim.api.nvim_buf_get_lines(buf, 0, line1 - 1, false)
+  local start = 1
+  for i = #before, 1, -1 do
+    if before[i]:match("^X:") then
+      start = i
+      break
+    end
+  end
+  local context = {}
+  for i = start, #before do
+    if is_header_field(before[i]) then
+      table.insert(context, before[i])
+    end
+  end
+  return context
+end
+
+local function use_headers(headers)
+  if headers == nil then
+    return config().include_headers
+  end
+  return headers
+end
+
+-- Returns the text to send for the range, and whether header context was added.
+local function range_input(buf, line1, line2, headers)
+  local lines = vim.api.nvim_buf_get_lines(buf, line1 - 1, line2, false)
+  local context = use_headers(headers) and header_context(buf, line1, lines) or {}
+  if #context == 0 then
+    return table.concat(lines, "\n") .. "\n", false
+  end
+  local input = vim.list_extend(context, { MARKER })
+  vim.list_extend(input, lines)
+  return table.concat(input, "\n") .. "\n", true
+end
+
+function M.transform_lines(line1, line2, args, headers)
   local buf = vim.api.nvim_get_current_buf()
   local tick = vim.api.nvim_buf_get_changedtick(buf)
-  local lines = vim.api.nvim_buf_get_lines(buf, line1 - 1, line2, false)
-  M.transform(args, table.concat(lines, "\n") .. "\n", function(out)
+  local input, has_context = range_input(buf, line1, line2, headers)
+  M.transform(args, input, function(out)
     if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= tick then
       return vim.notify("abc: buffer changed during transform; not applied", vim.log.levels.WARN)
     end
@@ -88,32 +148,56 @@ function M.transform_lines(line1, line2, args)
     if result[#result] == "" then
       table.remove(result)
     end
+    if has_context then
+      local marker
+      for i, line in ipairs(result) do
+        if line == MARKER then
+          marker = i
+          break
+        end
+      end
+      if not marker then
+        return vim.notify("abc: could not find the range in the output; not applied", vim.log.levels.ERROR)
+      end
+      result = vim.list_slice(result, marker + 1)
+    end
     vim.api.nvim_buf_set_lines(buf, line1 - 1, line2, false, result)
   end)
 end
 
 function M.transpose_lines(line1, line2, amount, opts)
-  M.transform_lines(line1, line2, transpose_args(amount, opts))
+  M.transform_lines(line1, line2, transpose_args(amount, opts), opts and opts.headers)
 end
 
-function M.rekey_lines(line1, line2, key)
-  M.transform_lines(line1, line2, { "rekey", key })
+function M.rekey_lines(line1, line2, key, headers)
+  M.transform_lines(line1, line2, { "rekey", key }, headers)
 end
 
-function M.rebar_lines(line1, line2, beats)
-  M.transform_lines(line1, line2, { "rebar", tostring(beats) })
+function M.rebar_lines(line1, line2, beats, headers)
+  M.transform_lines(line1, line2, { "rebar", tostring(beats) }, headers)
 end
 
-function M.play_lines(line1, line2, args)
+function M.play_lines(line1, line2, args, headers)
   local player = require("abc.player")
-  local lines = vim.api.nvim_buf_get_lines(0, line1 - 1, line2, false)
+  local input = range_input(vim.api.nvim_get_current_buf(), line1, line2, headers)
   local wav = player.wav_path()
   local cmd = { "-o", wav }
   vim.list_extend(cmd, args)
   player.stop()
-  run("abc2wav.py", cmd, table.concat(lines, "\n") .. "\n", function()
+  run("abc2wav.py", cmd, input, function()
     player.play(wav)
   end)
+end
+
+-- `:Command!` does the opposite of the include_headers setting for that run.
+local function bang_headers(cmd)
+  if cmd.bang then
+    return not config().include_headers
+  end
+end
+
+function M.play_command(cmd)
+  M.play_lines(cmd.line1, cmd.line2, cmd.fargs, bang_headers(cmd))
 end
 
 function M.transform_command(cmd)
@@ -123,7 +207,7 @@ function M.transform_command(cmd)
       args[i + 1] = vim.fn.expand(args[i + 1])
     end
   end
-  M.transform_lines(cmd.line1, cmd.line2, args)
+  M.transform_lines(cmd.line1, cmd.line2, args, bang_headers(cmd))
 end
 
 function M.command(cmd)
@@ -131,7 +215,7 @@ function M.command(cmd)
   if not amount or amount ~= math.floor(amount) then
     return vim.notify("AbcTranspose: first argument must be an integer", vim.log.levels.ERROR)
   end
-  local opts = {}
+  local opts = { headers = bang_headers(cmd) }
   for i = 2, #cmd.fargs do
     local flag = cmd.fargs[i]
     if flag ~= "diatonic" and flag ~= "flats" then
@@ -143,7 +227,7 @@ function M.command(cmd)
 end
 
 function M.rekey_command(cmd)
-  M.rekey_lines(cmd.line1, cmd.line2, cmd.args)
+  M.rekey_lines(cmd.line1, cmd.line2, cmd.args, bang_headers(cmd))
 end
 
 function M.rebar_command(cmd)
@@ -151,7 +235,7 @@ function M.rebar_command(cmd)
   if not beats or beats <= 0 or beats ~= math.floor(beats) then
     return vim.notify("AbcRebar: argument must be a positive integer", vim.log.levels.ERROR)
   end
-  M.rebar_lines(cmd.line1, cmd.line2, beats)
+  M.rebar_lines(cmd.line1, cmd.line2, beats, bang_headers(cmd))
 end
 
 function M.transpose_selection(amount, opts)
