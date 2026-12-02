@@ -210,6 +210,7 @@ require("abc").setup({
     beam = { ["7/8"] = "3,2,2" },    -- beam grouping per meter; "none" disables
     auto_beam = true,                -- false: only group meters listed in `beam`
   },
+  fold = { enable = false },         -- see Folding for the other keys
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
   abc_tools_dir = vim.fn.stdpath("data") .. "/abc.nvim/abc-tools",
 })

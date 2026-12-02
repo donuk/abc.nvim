@@ -12,6 +12,16 @@ M.config = {
     beam = {},
     auto_beam = true,
   },
+  -- Folding of tunes, headers, parts and voices. Off unless `enable` is set.
+  -- `nesting` is "auto", "parts-first" or "voices-first".
+  fold = {
+    enable = false,
+    tune = true,
+    header = false,
+    part = true,
+    voice = true,
+    nesting = "auto",
+  },
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
   abc_tools_dir = vim.fn.stdpath("data") .. "/abc.nvim/abc-tools",
 }

@@ -172,7 +172,11 @@ local function file_format(buf)
   for lnum, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
     local rest = line:match("^%%%s*abc%.nvim:%s*(.-)%s*$")
     if rest then
-      local parsed, errs = parse_format_tokens(vim.split(rest, "%s+", { trimempty = true }))
+      local fold = require("abc.fold")
+      local tokens = vim.tbl_filter(function(token)
+        return not fold.is_fold_token(token)
+      end, vim.split(rest, "%s+", { trimempty = true }))
+      local parsed, errs = parse_format_tokens(tokens)
       apply_format(fmt, parsed, "file")
       for _, err in ipairs(errs) do
         table.insert(errors, "line " .. lnum .. ": " .. err)

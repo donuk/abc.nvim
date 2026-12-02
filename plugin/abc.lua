@@ -90,6 +90,25 @@ vim.api.nvim_create_user_command("AbcFormatInfo", function()
   require("abc.tools").format_info()
 end, { desc = "Show the format settings in effect for this buffer and where they come from" })
 
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "abc",
+  callback = function(args)
+    require("abc.fold").attach(args.buf)
+  end,
+})
+
+vim.api.nvim_create_user_command("AbcFold", function(cmd)
+  require("abc.fold").command(cmd)
+end, {
+  nargs = 1,
+  range = "%",
+  bang = true,
+  complete = function(arglead)
+    return require("abc.fold").complete(arglead)
+  end,
+  desc = "Close all folds of a voice or part (! to open): voice=ID or part=ID",
+})
+
 vim.keymap.set("n", "<Plug>(AbcFormat)", function()
   local bars = vim.v.count > 0 and vim.v.count or nil
   require("abc.tools").format_lines(1, vim.fn.line("$"), nil, { bars = bars })
