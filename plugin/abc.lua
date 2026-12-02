@@ -76,10 +76,3 @@ for _, plug in ipairs(transpose_plugs) do
     require("abc.tools").transpose_selection(sign * vim.v.count1, opts)
   end, { desc = name .. " selection by [count]" })
 end
-
-vim.api.nvim_create_autocmd("VimEnter", {
-  group = vim.api.nvim_create_augroup("abc", { clear = true }),
-  callback = function()
-    require("abc").hello()
-  end,
-})

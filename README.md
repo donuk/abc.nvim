@@ -1,6 +1,7 @@
 # abc.nvim
 
-A minimal Neovim plugin that prints "Hello, world!" on startup.
+A Neovim plugin for working with ABC notation: transpose, rekey, rebar and
+play tunes, using [abc-tools](https://github.com/donuk/abc-tools).
 
 ## Installation
 
@@ -10,7 +11,7 @@ A minimal Neovim plugin that prints "Hello, world!" on startup.
 {
   "<your-github-user>/abc.nvim",
   build = ":AbcInstall",
-  opts = { message = "Hello, world!" }, -- optional
+  opts = {}, -- optional, see Configuration
 }
 ```
 
@@ -110,7 +111,6 @@ wav_player = function(file) ... end        -- your own function
 
 ```lua
 require("abc").setup({
-  message = "Hello, world!",
   python = "python3",
   wav_player = ":AbcPlayWav",
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
