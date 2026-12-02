@@ -38,39 +38,65 @@ function M.install()
   return true
 end
 
-function M.transpose(amount, input, opts, on_done)
+local function run(script, args, input, on_done)
   if not M.installed() then
     return vim.notify("abc-tools is not installed; run :AbcInstall", vim.log.levels.ERROR)
   end
-  opts = opts or {}
-  local cmd = { config().python, script_path(), tostring(amount) }
-  if opts.diatonic then
-    table.insert(cmd, "--diatonic")
-  end
-  if opts.flats then
-    table.insert(cmd, "--flats")
-  end
+  local cmd = { config().python, config().abc_tools_dir .. "/" .. script }
+  vim.list_extend(cmd, args)
   vim.system(cmd, { text = true, stdin = input }, vim.schedule_wrap(function(res)
     if res.code ~= 0 then
-      return vim.notify("abc_transpose failed:\n" .. (res.stderr or ""), vim.log.levels.ERROR)
+      -- the scripts print their usage text after the error; keep only the error
+      local first_line = vim.split(res.stderr or "", "\n", { plain = true })[1]
+      return vim.notify(script .. " failed: " .. first_line, vim.log.levels.ERROR)
     end
     on_done(res.stdout)
   end))
 end
 
-function M.transpose_lines(line1, line2, amount, opts)
+function M.transpose(amount, input, opts, on_done)
+  opts = opts or {}
+  local args = { tostring(amount) }
+  if opts.diatonic then
+    table.insert(args, "--diatonic")
+  end
+  if opts.flats then
+    table.insert(args, "--flats")
+  end
+  run("abc_transpose.py", args, input, on_done)
+end
+
+local function apply_lines(line1, line2, runner)
   local buf = vim.api.nvim_get_current_buf()
   local tick = vim.api.nvim_buf_get_changedtick(buf)
   local lines = vim.api.nvim_buf_get_lines(buf, line1 - 1, line2, false)
-  M.transpose(amount, table.concat(lines, "\n") .. "\n", opts, function(out)
+  runner(table.concat(lines, "\n") .. "\n", function(out)
     if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= tick then
-      return vim.notify("abc: buffer changed during transpose; not applied", vim.log.levels.WARN)
+      return vim.notify("abc: buffer changed during transform; not applied", vim.log.levels.WARN)
     end
     local result = vim.split(out, "\n", { plain = true })
     if result[#result] == "" then
       table.remove(result)
     end
     vim.api.nvim_buf_set_lines(buf, line1 - 1, line2, false, result)
+  end)
+end
+
+function M.transpose_lines(line1, line2, amount, opts)
+  apply_lines(line1, line2, function(input, on_done)
+    M.transpose(amount, input, opts, on_done)
+  end)
+end
+
+function M.rekey_lines(line1, line2, key)
+  apply_lines(line1, line2, function(input, on_done)
+    run("abc_transform.py", { "rekey", key }, input, on_done)
+  end)
+end
+
+function M.rebar_lines(line1, line2, beats)
+  apply_lines(line1, line2, function(input, on_done)
+    run("abc_transform.py", { "rebar", tostring(beats) }, input, on_done)
   end)
 end
 
@@ -88,6 +114,18 @@ function M.command(cmd)
     opts[flag] = true
   end
   M.transpose_lines(cmd.line1, cmd.line2, amount, opts)
+end
+
+function M.rekey_command(cmd)
+  M.rekey_lines(cmd.line1, cmd.line2, cmd.args)
+end
+
+function M.rebar_command(cmd)
+  local beats = tonumber(cmd.args)
+  if not beats or beats <= 0 or beats ~= math.floor(beats) then
+    return vim.notify("AbcRebar: argument must be a positive integer", vim.log.levels.ERROR)
+  end
+  M.rebar_lines(cmd.line1, cmd.line2, beats)
 end
 
 function M.transpose_selection(amount, opts)

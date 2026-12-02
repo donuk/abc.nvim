@@ -55,6 +55,22 @@ vim.keymap.set({ "n", "x" }, "<leader>td", "<Plug>(AbcTransposeDown)")
 `<Plug>(AbcTransposeDiatonicUp)` and `<Plug>(AbcTransposeDiatonicDown)` do the
 same diatonically.
 
+## Other transforms
+
+```vim
+:[range]AbcRekey {key}
+:[range]AbcRebar {beats}
+```
+
+- `:AbcRekey Gmin` sets every `K:` field to the given key (`C`, `Bb`, `F#`,
+  `Cmin`, `Ador`, ...) and adds or removes accidentals so the tune sounds the same.
+- `:AbcRebar 6` removes the existing barlines and redraws one every 6 beats,
+  counted in units of the `M:` denominator.
+
+Both default to the whole buffer and need an abc-tools version that includes
+`abc_transform.py` (run `:AbcInstall` to update). Like transposing, they
+reformat the text they touch.
+
 ## Configuration
 
 ```lua

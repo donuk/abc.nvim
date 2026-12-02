@@ -18,6 +18,22 @@ end, {
   desc = "Transpose ABC notation: {amount} [diatonic] [flats]",
 })
 
+vim.api.nvim_create_user_command("AbcRekey", function(cmd)
+  require("abc.tools").rekey_command(cmd)
+end, {
+  nargs = 1,
+  range = "%",
+  desc = "Change the key signature, keeping the sounding pitches: {key}",
+})
+
+vim.api.nvim_create_user_command("AbcRebar", function(cmd)
+  require("abc.tools").rebar_command(cmd)
+end, {
+  nargs = 1,
+  range = "%",
+  desc = "Redraw barlines every {beats} beats",
+})
+
 local transpose_plugs = {
   { "AbcTransposeUp", 1, {} },
   { "AbcTransposeDown", -1, {} },
