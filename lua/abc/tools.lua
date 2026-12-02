@@ -1,7 +1,7 @@
 local M = {}
 
 local function config()
-  return require("hello").config
+  return require("abc").config
 end
 
 local function script_path()
@@ -33,7 +33,7 @@ end
 
 function M.transpose(amount, input, opts, on_done)
   if not M.installed() then
-    return vim.notify("abc-tools is not installed; run :HelloInstall", vim.log.levels.ERROR)
+    return vim.notify("abc-tools is not installed; run :AbcInstall", vim.log.levels.ERROR)
   end
   opts = opts or {}
   local cmd = { config().python, script_path(), tostring(amount) }
