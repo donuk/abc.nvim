@@ -157,6 +157,65 @@ Settings are combined from these sources, each one overriding the previous:
 default for `6/8`. `:AbcFormatInfo` shows the settings in effect for the
 buffer and where each one came from.
 
+## Folding
+
+Folding is off until you turn it on:
+
+```lua
+require("abc").setup({ fold = { enable = true } })
+```
+
+In abc buffers this sets `foldmethod=expr` (with a matching `foldexpr` and
+`foldtext`) for the window. It doesn't change `foldlevel`, so use
+`foldlevelstart=99`, `zR` or similar if you want folds open to begin with.
+
+The folds nest, outermost first:
+
+- **tune**: from `X:` to the blank line.
+- **header** (off by default): the fields from after `X:` up to `K:`.
+- **part**: from a `P:` line, or inline `[P:...]`, up to the next one.
+- **voice**: from a `V:` line, or inline `[V:...]` at the start of a line, up
+  to the next one. `V:` lines in the header are only definitions and don't
+  start folds. The fold text uses the voice's `name="..."`, taken from the
+  header definition if the body line doesn't have one.
+
+Which of parts and voices is the outer level varies between files, so it is
+worked out for each tune. With `nesting = "auto"`, voices are outermost when the
+same parts repeat under each voice while each voice appears only once (`V:1`,
+`P:A`, `P:B`, `V:2`, `P:A`, `P:B`); otherwise parts are outermost (`P:A`, `V:1`,
+`V:2`, `P:B`, `V:1`, `V:2`). If voices alternate every system, you get one
+small fold per voice per system. Force the choice with `nesting = "parts-first"`
+or `"voices-first"`.
+
+```lua
+fold = {
+  enable = false,
+  tune = true,
+  header = false,
+  part = true,
+  voice = true,
+  nesting = "auto", -- or "parts-first" / "voices-first"
+}
+```
+
+These can be overridden for a buffer with `vim.b.abc_fold` (same keys), or in
+the file with the same `% abc.nvim:` comment used for formatting: `nofold`
+turns folding off for that file and `fold=voices-first` forces the nesting.
+
+Interleaved voices can't be folded as one region, so there's also:
+
+```vim
+:[range]AbcFold voice=2
+:[range]AbcFold part=B
+:[range]AbcFold! voice=2
+```
+
+This closes every fold for that voice or part (with `!`, opens them), within
+the range, which defaults to the whole buffer. It completes the ids found in
+the buffer. These are ordinary folds, so edits and the transform commands can
+reset the open/closed state of lines they rewrite. A one-line fold can't be
+closed and is left alone.
+
 ## Ranges and header context
 
 Transforming or playing part of a tune needs the tune's header: the meter,
