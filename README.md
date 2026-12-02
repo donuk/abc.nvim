@@ -32,7 +32,7 @@ use {
 ## Transposing
 
 ```vim
-:[range]AbcTranspose {amount} [diatonic] [flats]
+:[range]AbcTranspose {amount} [diatonic] [flats] [bars=N] [beam=METER:PATTERN] [nobeam]
 ```
 
 The range defaults to the whole buffer. `{amount}` may be negative.
@@ -64,6 +64,7 @@ That gives these mappings:
 | `<leader>aU` / `aD` | transpose up / down diatonically [count]    |
 | `<leader>ar`        | `:AbcRekey {key}` (also in visual mode)     |
 | `<leader>ab`        | rebar every [count] beats, or prompt        |
+| `<leader>af`        | reformat, [count] bars per line             |
 | `<leader>ap`        | `:AbcPlay` (range is the selection)         |
 | `<leader>as`        | `:AbcStop`                                  |
 
@@ -72,13 +73,13 @@ config (e.g. `after/plugin/abc.lua`) with whichever prefix you like. You can
 also map the `<Plug>`s yourself. `<Plug>(AbcTransposeUp)` and
 `<Plug>(AbcTransposeDown)` do the chromatic transposes,
 `<Plug>(AbcTransposeDiatonicUp)` and `<Plug>(AbcTransposeDiatonicDown)` the
-diatonic ones.
+diatonic ones. `<Plug>(AbcFormat)` reformats, with the count as bars per line.
 
 ## Other transforms
 
 ```vim
-:[range]AbcRekey {key}
-:[range]AbcRebar {beats}
+:[range]AbcRekey {key} [bars=N] [beam=METER:PATTERN] [nobeam]
+:[range]AbcRebar {beats} [bars=N] [beam=METER:PATTERN] [nobeam]
 ```
 
 - `:AbcRekey Gmin` sets every `K:` field to the given key (`C`, `Bb`, `F#`,
@@ -101,6 +102,60 @@ which are applied left to right:
 ```
 
 `--load FILE` runs your own transformer; see `custom/bar_ramp.py` in abc-tools.
+
+## Output formatting
+
+Every transform rewrites the text it touches, and abc-tools lets you choose
+how: how many bars go on each line, and how notes are beamed. By default there
+is one bar per line, and beaming follows the meter (`6/8` is `3,3`, `4/4` is
+`1,1,1,1`, `7/8` is `3,2,2`; a bar that doesn't fit the pattern, such as a
+pickup, is left ungrouped).
+
+```vim
+:[range]AbcFormat [bars=N] [beam=METER:PATTERN ...] [nobeam]
+```
+
+`:AbcFormat` only reformats, leaving the music unchanged. The same three
+settings work on `:AbcTranspose`, `:AbcRekey` and `:AbcRebar`:
+
+- `bars=4` puts four bars on each line.
+- `beam=7/8:3,2,2` sets the beam grouping for a meter. The pulses are counted
+  in units of the meter's denominator and must add up to its numerator.
+  `beam=4/4:none` leaves that meter ungrouped. Repeat `beam=` for several meters.
+- `nobeam` turns off the default grouping for meters without a `beam=` entry.
+
+With `:AbcTransform`, use abc-tools' own flags: `--bars-per-line N`,
+`--beam METER:PATTERN` and `--no-beam`.
+
+### Per-file settings
+
+Put a comment line anywhere in the file (the top is the usual place) with the
+same words:
+
+```abc
+% abc.nvim: bars=4 beam=7/8:3,2,2 beam=4/4:none
+X:1
+M:7/8
+```
+
+It's an ordinary ABC comment, so other tools ignore it. The whole buffer is
+read, so it applies to a range that doesn't include the comment. Several
+comment lines are combined, with later ones winning. An invalid setting is
+reported and skipped. The settings are per file, not per tune.
+
+You can also set `vim.b.abc_format` (a table with the same keys as the
+`format` option below), for example from an `ftplugin` or autocmd.
+
+Settings are combined from these sources, each one overriding the previous:
+
+1. `format` in `setup()`
+2. `vim.b.abc_format`
+3. `% abc.nvim:` comments in the file
+4. words typed on the command
+
+`beam` entries merge per meter, so a file that sets only `7/8` keeps your
+default for `6/8`. `:AbcFormatInfo` shows the settings in effect for the
+buffer and where each one came from.
 
 ## Ranges and header context
 
@@ -150,6 +205,11 @@ require("abc").setup({
   python = "python3",
   wav_player = ":AbcPlayWav",
   include_headers = true,
+  format = {
+    bars = nil,                      -- bars per line (abc-tools default: 1)
+    beam = { ["7/8"] = "3,2,2" },    -- beam grouping per meter; "none" disables
+    auto_beam = true,                -- false: only group meters listed in `beam`
+  },
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
   abc_tools_dir = vim.fn.stdpath("data") .. "/abc.nvim/abc-tools",
 })

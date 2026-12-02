@@ -4,6 +4,14 @@ M.config = {
   python = "python3",
   wav_player = ":AbcPlayWav",
   include_headers = true,
+  -- Output layout for transforms. `bars` is the number of bars per line and
+  -- `beam` maps a meter to its beam grouping, e.g. { ["7/8"] = "3,2,2" } or
+  -- { ["4/4"] = "none" }. Unset values use the abc-tools defaults.
+  format = {
+    bars = nil,
+    beam = {},
+    auto_beam = true,
+  },
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",
   abc_tools_dir = vim.fn.stdpath("data") .. "/abc.nvim/abc-tools",
 }
@@ -58,6 +66,7 @@ function M.setup_mappings(prefix)
       end,
       "rebar every [count] beats, or prompt for the beats",
     },
+    { { "n", "x" }, "f", "<Plug>(AbcFormat)", "reformat, [count] bars per line" },
     { { "n", "x" }, "p", ":AbcPlay<CR>", "play" },
     { { "n" }, "s", ":AbcStop<CR>", "stop playing" },
   }

@@ -7,16 +7,24 @@ vim.api.nvim_create_user_command("AbcInstall", function()
   require("abc.tools").install()
 end, { desc = "Clone or update abc-tools" })
 
+local format_words = { "bars=", "beam=", "nobeam" }
+
+local function complete_words(words)
+  return function(arglead)
+    return vim.tbl_filter(function(word)
+      return vim.startswith(word, arglead)
+    end, words)
+  end
+end
+
 vim.api.nvim_create_user_command("AbcTranspose", function(cmd)
   require("abc.tools").command(cmd)
 end, {
   nargs = "+",
   range = "%",
   bang = true,
-  complete = function()
-    return { "diatonic", "flats" }
-  end,
-  desc = "Transpose ABC notation: {amount} [diatonic] [flats]",
+  complete = complete_words(vim.list_extend({ "diatonic", "flats" }, format_words)),
+  desc = "Transpose ABC notation: {amount} [diatonic] [flats] [bars=N] [beam=M:P] [nobeam]",
 })
 
 vim.api.nvim_create_user_command("AbcTransform", function(cmd)
@@ -26,7 +34,7 @@ end, {
   range = "%",
   bang = true,
   complete = function()
-    return { "transpose", "rekey", "rebar", "--load" }
+    return { "transpose", "rekey", "rebar", "--load", "--bars-per-line", "--beam", "--no-beam" }
   end,
   desc = "Run abc_transform.py operations on the range: {operation ...}",
 })
@@ -51,20 +59,45 @@ end, { desc = "Stop the running wav player" })
 vim.api.nvim_create_user_command("AbcRekey", function(cmd)
   require("abc.tools").rekey_command(cmd)
 end, {
-  nargs = 1,
+  nargs = "+",
   range = "%",
   bang = true,
-  desc = "Change the key signature, keeping the sounding pitches: {key}",
+  complete = complete_words(format_words),
+  desc = "Change the key signature, keeping the sounding pitches: {key} [bars=N] [beam=M:P] [nobeam]",
 })
 
 vim.api.nvim_create_user_command("AbcRebar", function(cmd)
   require("abc.tools").rebar_command(cmd)
 end, {
-  nargs = 1,
+  nargs = "+",
   range = "%",
   bang = true,
-  desc = "Redraw barlines every {beats} beats",
+  complete = complete_words(format_words),
+  desc = "Redraw barlines every {beats} beats: {beats} [bars=N] [beam=M:P] [nobeam]",
 })
+
+vim.api.nvim_create_user_command("AbcFormat", function(cmd)
+  require("abc.tools").format_command(cmd)
+end, {
+  nargs = "*",
+  range = "%",
+  bang = true,
+  complete = complete_words(format_words),
+  desc = "Reformat bars per line and beaming: [bars=N] [beam=M:P] [nobeam]",
+})
+
+vim.api.nvim_create_user_command("AbcFormatInfo", function()
+  require("abc.tools").format_info()
+end, { desc = "Show the format settings in effect for this buffer and where they come from" })
+
+vim.keymap.set("n", "<Plug>(AbcFormat)", function()
+  local bars = vim.v.count > 0 and vim.v.count or nil
+  require("abc.tools").format_lines(1, vim.fn.line("$"), nil, { bars = bars })
+end, { desc = "AbcFormat buffer, [count] bars per line" })
+vim.keymap.set("x", "<Plug>(AbcFormat)", function()
+  local bars = vim.v.count > 0 and vim.v.count or nil
+  require("abc.tools").format_selection({ bars = bars })
+end, { desc = "AbcFormat selection, [count] bars per line" })
 
 local transpose_plugs = {
   { "AbcTransposeUp", 1, {} },
