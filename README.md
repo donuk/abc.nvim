@@ -41,8 +41,11 @@ The range defaults to the whole buffer. `{amount}` may be negative.
 - `:AbcTranspose -3 flats` goes down three semitones, preferring flat keys.
 - `:'<,'>AbcTranspose 2 diatonic` moves notes up two scale steps and leaves the key alone.
 
-Transposing a range that doesn't include its `K:` line treats the music as
-being in C, so include the header when transposing part of a tune.
+If the range has a key signature (a `K:` line or inline `[K:...]`) before its
+first note, the key is transposed along with the notes. Otherwise the plugin
+passes `--keep-key`, so the key signature is left alone and the notes are
+written with accidentals relative to it. That means transposing just the music
+lines of a tune keeps the `K:` line as it is.
 
 Counts can't be negative in normal mode, so there are up and down mappings.
 The count is the amount (default 1). In normal mode they act on the whole

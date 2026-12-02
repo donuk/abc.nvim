@@ -65,13 +65,83 @@ function M.transform(args, input, on_done)
   run("abc_transform.py", args, input, on_done)
 end
 
-local function transpose_args(amount, opts)
+-- Returns "key" if a K: field comes before any note data on the line,
+-- "notes" if note data comes first, or nil if neither.
+local function key_before_notes_on_line(line)
+  local i = 1
+  while i <= #line do
+    local char = line:sub(i, i)
+    if char == "%" then
+      return nil
+    elseif char == '"' then
+      local close = line:find('"', i + 1, true)
+      i = close and close + 1 or #line + 1
+    elseif char == "!" or char == "+" then
+      local close = line:find(char, i + 1, true)
+      i = close and close + 1 or #line + 1
+    elseif char == "[" then
+      local token = line:sub(i):match("^%[[A-Za-z]:[^%]]*%]")
+      if token then
+        if token:match("^%[K:") then
+          return "key"
+        end
+        i = i + #token
+      else
+        local close = line:find("]", i + 1, true) or #line + 1
+        local body = line:sub(i + 1, close - 1)
+        if body:match("^%s*[%^_=]*[A-Ga-g]") then
+          return "notes"
+        end
+        i = close + 1
+      end
+    elseif char == "{" then
+      local close = line:find("}", i + 1, true) or #line + 1
+      if line:sub(i + 1, close - 1):match("[A-Ga-gzxZ]") then
+        return "notes"
+      end
+      i = close + 1
+    elseif char:match("[A-Ga-gzxZ]") then
+      return "notes"
+    else
+      i = i + 1
+    end
+  end
+  return nil
+end
+
+-- True when the range has a key signature before its first note data, so
+-- transposing should change the key too. Otherwise keep the key and write
+-- accidentals relative to it.
+local function has_key_before_notes(buf, line1, line2)
+  local lines = vim.api.nvim_buf_get_lines(buf, line1 - 1, line2, false)
+  for _, line in ipairs(lines) do
+    local field = line:match("^([A-Za-z]):")
+    if field then
+      if field == "K" then
+        return true
+      end
+    elseif not line:match("^%s*%%") then
+      local found = key_before_notes_on_line(line)
+      if found == "key" then
+        return true
+      elseif found == "notes" then
+        return false
+      end
+    end
+  end
+  return false
+end
+
+local function transpose_args(amount, opts, keep_key)
   local args = { "transpose", tostring(amount) }
   if opts and opts.diatonic then
     table.insert(args, "--diatonic")
   end
   if opts and opts.flats then
     table.insert(args, "--flats")
+  end
+  if keep_key then
+    table.insert(args, "--keep-key")
   end
   return args
 end
@@ -166,7 +236,8 @@ function M.transform_lines(line1, line2, args, headers)
 end
 
 function M.transpose_lines(line1, line2, amount, opts)
-  M.transform_lines(line1, line2, transpose_args(amount, opts), opts and opts.headers)
+  local keep_key = not has_key_before_notes(vim.api.nvim_get_current_buf(), line1, line2)
+  M.transform_lines(line1, line2, transpose_args(amount, opts, keep_key), opts and opts.headers)
 end
 
 function M.rekey_lines(line1, line2, key, headers)
