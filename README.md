@@ -52,6 +52,9 @@ vim.keymap.set({ "n", "x" }, "<leader>tu", "<Plug>(AbcTransposeUp)")
 vim.keymap.set({ "n", "x" }, "<leader>td", "<Plug>(AbcTransposeDown)")
 ```
 
+`<Plug>(AbcTransposeDiatonicUp)` and `<Plug>(AbcTransposeDiatonicDown)` do the
+same diatonically.
+
 ## Configuration
 
 ```lua

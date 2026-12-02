@@ -90,13 +90,13 @@ function M.command(cmd)
   M.transpose_lines(cmd.line1, cmd.line2, amount, opts)
 end
 
-function M.transpose_selection(amount)
+function M.transpose_selection(amount, opts)
   local first, last = vim.fn.line("v"), vim.fn.line(".")
   if first > last then
     first, last = last, first
   end
   vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
-  M.transpose_lines(first, last, amount)
+  M.transpose_lines(first, last, amount, opts)
 end
 
 return M

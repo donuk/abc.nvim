@@ -18,18 +18,21 @@ end, {
   desc = "Transpose ABC notation: {amount} [diatonic] [flats]",
 })
 
-vim.keymap.set("n", "<Plug>(AbcTransposeUp)", function()
-  require("abc.tools").transpose_lines(1, vim.fn.line("$"), vim.v.count1)
-end, { desc = "Transpose buffer up by [count]" })
-vim.keymap.set("n", "<Plug>(AbcTransposeDown)", function()
-  require("abc.tools").transpose_lines(1, vim.fn.line("$"), -vim.v.count1)
-end, { desc = "Transpose buffer down by [count]" })
-vim.keymap.set("x", "<Plug>(AbcTransposeUp)", function()
-  require("abc.tools").transpose_selection(vim.v.count1)
-end, { desc = "Transpose selection up by [count]" })
-vim.keymap.set("x", "<Plug>(AbcTransposeDown)", function()
-  require("abc.tools").transpose_selection(-vim.v.count1)
-end, { desc = "Transpose selection down by [count]" })
+local transpose_plugs = {
+  { "AbcTransposeUp", 1, {} },
+  { "AbcTransposeDown", -1, {} },
+  { "AbcTransposeDiatonicUp", 1, { diatonic = true } },
+  { "AbcTransposeDiatonicDown", -1, { diatonic = true } },
+}
+for _, plug in ipairs(transpose_plugs) do
+  local name, sign, opts = unpack(plug)
+  vim.keymap.set("n", "<Plug>(" .. name .. ")", function()
+    require("abc.tools").transpose_lines(1, vim.fn.line("$"), sign * vim.v.count1, opts)
+  end, { desc = name .. " buffer by [count]" })
+  vim.keymap.set("x", "<Plug>(" .. name .. ")", function()
+    require("abc.tools").transpose_selection(sign * vim.v.count1, opts)
+  end, { desc = name .. " selection by [count]" })
+end
 
 vim.api.nvim_create_autocmd("VimEnter", {
   group = vim.api.nvim_create_augroup("abc", { clear = true }),
