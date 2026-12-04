@@ -32,7 +32,7 @@ use {
 ## Transposing
 
 ```vim
-:[range]AbcTranspose {amount} [diatonic] [flats] [bars=N] [beam=METER:PATTERN] [nobeam]
+:[range]AbcTranspose {amount} [diatonic] [flats] [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
 ```
 
 The range defaults to the whole buffer. `{amount}` may be negative.
@@ -65,6 +65,9 @@ That gives these mappings:
 | `<leader>ar`        | `:AbcRekey {key}` (also in visual mode)     |
 | `<leader>ab`        | rebar every [count] beats, or prompt        |
 | `<leader>af`        | reformat, [count] bars per line             |
+| `<leader>anv`       | nest each voice inside its part              |
+| `<leader>anp`       | nest each part inside its voice              |
+| `<leader>ani`       | interleave the voices within each part       |
 | `<leader>ap`        | `:AbcPlay` (range is the selection)         |
 | `<leader>as`        | `:AbcStop`                                  |
 
@@ -78,8 +81,8 @@ diatonic ones. `<Plug>(AbcFormat)` reformats, with the count as bars per line.
 ## Other transforms
 
 ```vim
-:[range]AbcRekey {key} [bars=N] [beam=METER:PATTERN] [nobeam]
-:[range]AbcRebar {beats} [bars=N] [beam=METER:PATTERN] [nobeam]
+:[range]AbcRekey {key} [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
+:[range]AbcRebar {beats} [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
 ```
 
 - `:AbcRekey Gmin` sets every `K:` field to the given key (`C`, `Bb`, `F#`,
@@ -106,16 +109,17 @@ which are applied left to right:
 ## Output formatting
 
 Every transform rewrites the text it touches, and abc-tools lets you choose
-how: how many bars go on each line, and how notes are beamed. By default there
-is one bar per line, and beaming follows the meter (`6/8` is `3,3`, `4/4` is
-`1,1,1,1`, `7/8` is `3,2,2`; a bar that doesn't fit the pattern, such as a
-pickup, is left ungrouped).
+how: how many bars go on each line, how notes are beamed, and how parts and
+voices are nested. By default there is one bar per line, beaming follows the
+meter (`6/8` is `3,3`, `4/4` is `1,1,1,1`, `7/8` is `3,2,2`; a bar that doesn't
+fit the pattern, such as a pickup, is left ungrouped), and the part/voice order
+is left as it was.
 
 ```vim
-:[range]AbcFormat [bars=N] [beam=METER:PATTERN ...] [nobeam]
+:[range]AbcFormat [bars=N] [beam=METER:PATTERN ...] [nest=MODE] [nobeam]
 ```
 
-`:AbcFormat` only reformats, leaving the music unchanged. The same three
+`:AbcFormat` only reformats, leaving the music unchanged. The same four
 settings work on `:AbcTranspose`, `:AbcRekey` and `:AbcRebar`:
 
 - `bars=4` puts four bars on each line.
@@ -123,9 +127,28 @@ settings work on `:AbcTranspose`, `:AbcRekey` and `:AbcRebar`:
   in units of the meter's denominator and must add up to its numerator.
   `beam=4/4:none` leaves that meter ungrouped. Repeat `beam=` for several meters.
 - `nobeam` turns off the default grouping for meters without a `beam=` entry.
+- `nest=voices-in-parts` puts each part in one block, with each voice in its own
+  block inside it. `nest=parts-in-voices` does the opposite. `nest=interleaved`
+  puts each part in one block with the bars from all its voices interleaved line
+  by line, each bar preceded by its `V:` field. `nest=as-is` leaves the order
+  alone, which is the default. This changes only the layout, not the music.
+
+There are also direct commands for the three nesting modes, with the range
+defaulting to the whole buffer:
+
+```vim
+:[range]AbcNestVoicesInParts
+:[range]AbcNestPartsInVoices
+:[range]AbcNestInterleaved
+```
+
+They keep the bars and beam settings above and add `!` support like the other
+commands to do the opposite of `include_headers`.
+
+This nesting is independent of the folding `nesting` setting described below.
 
 With `:AbcTransform`, use abc-tools' own flags: `--bars-per-line N`,
-`--beam METER:PATTERN` and `--no-beam`.
+`--beam METER:PATTERN`, `--nest MODE` and `--no-beam`.
 
 ### Per-file settings
 
@@ -133,7 +156,7 @@ Put a comment line anywhere in the file (the top is the usual place) with the
 same words:
 
 ```abc
-% abc.nvim: bars=4 beam=7/8:3,2,2 beam=4/4:none
+% abc.nvim: bars=4 beam=7/8:3,2,2 beam=4/4:none nest=voices-in-parts
 X:1
 M:7/8
 ```
@@ -268,6 +291,7 @@ require("abc").setup({
     bars = nil,                      -- bars per line (abc-tools default: 1)
     beam = { ["7/8"] = "3,2,2" },    -- beam grouping per meter; "none" disables
     auto_beam = true,                -- false: only group meters listed in `beam`
+    nest = nil,                      -- "voices-in-parts", "parts-in-voices", ...
   },
   fold = { enable = false },         -- see Folding for the other keys
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",

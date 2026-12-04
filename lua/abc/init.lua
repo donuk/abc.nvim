@@ -4,13 +4,15 @@ M.config = {
   python = "python3",
   wav_player = ":AbcPlayWav",
   include_headers = true,
-  -- Output layout for transforms. `bars` is the number of bars per line and
+  -- Output layout for transforms. `bars` is the number of bars per line,
   -- `beam` maps a meter to its beam grouping, e.g. { ["7/8"] = "3,2,2" } or
-  -- { ["4/4"] = "none" }. Unset values use the abc-tools defaults.
+  -- { ["4/4"] = "none" }, and `nest` rearranges parts and voices, e.g.
+  -- "voices-in-parts". Unset values use the abc-tools defaults.
   format = {
     bars = nil,
     beam = {},
     auto_beam = true,
+    nest = nil,
   },
   -- Folding of tunes, headers, parts and voices. Off unless `enable` is set.
   -- `nesting` is "auto", "parts-first" or "voices-first".
@@ -77,6 +79,9 @@ function M.setup_mappings(prefix)
       "rebar every [count] beats, or prompt for the beats",
     },
     { { "n", "x" }, "f", "<Plug>(AbcFormat)", "reformat, [count] bars per line" },
+    { { "n", "x" }, "nv", ":AbcNestVoicesInParts<CR>", "nest each voice inside its part" },
+    { { "n", "x" }, "np", ":AbcNestPartsInVoices<CR>", "nest each part inside its voice" },
+    { { "n", "x" }, "ni", ":AbcNestInterleaved<CR>", "interleave the voices within each part" },
     { { "n", "x" }, "p", ":AbcPlay<CR>", "play" },
     { { "n" }, "s", ":AbcStop<CR>", "stop playing" },
   }

@@ -72,6 +72,13 @@ end
 
 local FORMAT_SOURCES = { "config", "b:abc_format", "file", "command" }
 
+local NEST_MODES = {
+  ["as-is"] = true,
+  ["voices-in-parts"] = true,
+  ["parts-in-voices"] = true,
+  interleaved = true,
+}
+
 local function new_format()
   return { beam = {}, from = { beam = {} } }
 end
@@ -109,8 +116,21 @@ local function set_beam(fmt, meter, pattern, errors)
   fmt.beam[meter] = pattern
 end
 
--- Parses `bars=N`, `beam=METER:PATTERN` and `nobeam` words, as used on
--- commands and in `% abc.nvim:` comments. Returns the format and a list of errors.
+-- `nest` is one of abc-tools' nesting modes, including "as-is".
+local function set_nest(fmt, value, errors)
+  value = tostring(value)
+  if not NEST_MODES[value] then
+    return table.insert(
+      errors,
+      "nest must be as-is, voices-in-parts, parts-in-voices or interleaved, got '" .. value .. "'"
+    )
+  end
+  fmt.nest = value
+end
+
+-- Parses `bars=N`, `beam=METER:PATTERN`, `nest=MODE` and `nobeam` words, as
+-- used on commands and in `% abc.nvim:` comments. Returns the format and a
+-- list of errors.
 local function parse_format_tokens(tokens)
   local fmt, errors = new_format(), {}
   for _, token in ipairs(tokens) do
@@ -126,6 +146,8 @@ local function parse_format_tokens(tokens)
       else
         table.insert(errors, "beam expects METER:PATTERN, e.g. beam=7/8:3,2,2")
       end
+    elseif key == "nest" then
+      set_nest(fmt, value, errors)
     else
       table.insert(errors, "unknown argument '" .. token .. "'")
     end
@@ -133,7 +155,8 @@ local function parse_format_tokens(tokens)
   return fmt, errors
 end
 
--- Parses a `{ bars =, beam =, auto_beam = }` table from setup() or b:abc_format.
+-- Parses a `{ bars =, beam =, auto_beam =, nest = }` table from setup() or
+-- b:abc_format.
 local function parse_format_table(raw)
   local fmt, errors = new_format(), {}
   if type(raw) ~= "table" then
@@ -144,6 +167,9 @@ local function parse_format_table(raw)
   end
   if raw.auto_beam ~= nil then
     fmt.auto_beam = raw.auto_beam and true or false
+  end
+  if raw.nest ~= nil then
+    set_nest(fmt, raw.nest, errors)
   end
   if type(raw.beam) == "table" then
     for meter, pattern in pairs(raw.beam) do
@@ -160,6 +186,9 @@ local function apply_format(target, source, name)
   end
   if source.auto_beam ~= nil then
     target.auto_beam, target.from.auto_beam = source.auto_beam, name
+  end
+  if source.nest then
+    target.nest, target.from.nest = source.nest, name
   end
   for meter, pattern in pairs(source.beam or {}) do
     target.beam[meter], target.from.beam[meter] = pattern, name
@@ -222,6 +251,9 @@ local function format_args(fmt)
   if fmt.auto_beam == false then
     table.insert(args, "--no-beam")
   end
+  if fmt.nest then
+    vim.list_extend(args, { "--nest", fmt.nest })
+  end
   for _, meter in ipairs(sorted_meters(fmt)) do
     vim.list_extend(args, { "--beam", meter .. ":" .. fmt.beam[meter] })
   end
@@ -248,6 +280,8 @@ function M.format_info()
       .. " ("
       .. (fmt.from.auto_beam or "abc-tools default")
       .. ")",
+    "part/voice nesting: "
+      .. (fmt.nest and (fmt.nest .. " (" .. fmt.from.nest .. ")") or "as-is (abc-tools default)"),
   }
   for _, meter in ipairs(sorted_meters(fmt)) do
     table.insert(lines, "beam " .. meter .. ": " .. fmt.beam[meter] .. " (" .. fmt.from.beam[meter] .. ")")
@@ -524,6 +558,11 @@ function M.format_command(cmd)
   if fmt then
     M.format_lines(cmd.line1, cmd.line2, bang_headers(cmd), fmt)
   end
+end
+
+-- Reformat the range and nest parts and voices using one of abc-tools' modes.
+function M.nest_command(cmd, mode)
+  M.format_lines(cmd.line1, cmd.line2, bang_headers(cmd), { nest = mode })
 end
 
 local function selection_range()
