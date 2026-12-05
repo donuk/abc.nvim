@@ -6,11 +6,16 @@ M.config = {
   include_headers = true,
   -- Output layout for transforms. `bars` is the number of bars per line and
   -- `beam` maps a meter to its beam grouping, e.g. { ["7/8"] = "3,2,2" } or
-  -- { ["4/4"] = "none" }. Unset values use the abc-tools defaults.
+  -- { ["4/4"] = "none" }. `align` pads lines so bars ("bars") or beat groups
+  -- ("beat-group") line up, and `align_scope` is "consecutive" (only
+  -- neighbouring music lines) or "global" (the whole tune). Unset values use
+  -- the abc-tools defaults ("none" and "consecutive").
   format = {
     bars = nil,
     beam = {},
     auto_beam = true,
+    align = nil,
+    align_scope = nil,
   },
   -- Folding of tunes, headers, parts and voices. Off unless `enable` is set.
   -- `nesting` is "auto", "parts-first" or "voices-first".

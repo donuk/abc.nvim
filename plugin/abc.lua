@@ -7,7 +7,16 @@ vim.api.nvim_create_user_command("AbcInstall", function()
   require("abc.tools").install()
 end, { desc = "Clone or update abc-tools" })
 
-local format_words = { "bars=", "beam=", "nobeam" }
+local format_words = {
+  "bars=",
+  "beam=",
+  "nobeam",
+  "align=none",
+  "align=bars",
+  "align=beat-group",
+  "align-scope=consecutive",
+  "align-scope=global",
+}
 
 local function complete_words(words)
   return function(arglead)

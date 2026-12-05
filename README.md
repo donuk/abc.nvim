@@ -113,19 +113,38 @@ pickup, is left ungrouped).
 
 ```vim
 :[range]AbcFormat [bars=N] [beam=METER:PATTERN ...] [nobeam]
+                  [align=MODE] [align-scope=SCOPE]
 ```
 
-`:AbcFormat` only reformats, leaving the music unchanged. The same three
-settings work on `:AbcTranspose`, `:AbcRekey` and `:AbcRebar`:
+`:AbcFormat` only reformats, leaving the music unchanged. The same settings
+work on `:AbcTranspose`, `:AbcRekey` and `:AbcRebar`:
 
 - `bars=4` puts four bars on each line.
 - `beam=7/8:3,2,2` sets the beam grouping for a meter. The pulses are counted
   in units of the meter's denominator and must add up to its numerator.
   `beam=4/4:none` leaves that meter ungrouped. Repeat `beam=` for several meters.
 - `nobeam` turns off the default grouping for meters without a `beam=` entry.
+- `align=bars` pads lines with spaces so the nth bar of each line starts in the
+  same column. `align=beat-group` also lines up the beat groups inside each
+  bar, for bars that have the same number of groups on every line (other bars
+  are aligned as a whole). `align=none` is the default.
+- `align-scope=consecutive` (the default) only lines up runs of consecutive
+  music lines. Any other line between them (a `P:`, `V:` or `K:` field, a
+  comment, lyrics, a blank line) starts a new run. `align-scope=global` gives
+  every music line in the tune the same columns, even across such lines.
+
+```abc
+[V: Sop] CD EF GA Bc | c8  |
+[V: B]   C2 C2 C2 C2 | G,8 |
+```
+
+Alignment is most useful with several bars per line, or with voices
+interleaved (abc-tools' `--nest interleaved`), where it lines up the voices of
+each system. Inline `[V: ...]` tags are padded so the music starts in the same
+column. It needs an abc-tools with `--align`; run `:AbcInstall` to update.
 
 With `:AbcTransform`, use abc-tools' own flags: `--bars-per-line N`,
-`--beam METER:PATTERN` and `--no-beam`.
+`--beam METER:PATTERN`, `--no-beam`, `--align MODE` and `--align-scope SCOPE`.
 
 ### Per-file settings
 
@@ -133,7 +152,7 @@ Put a comment line anywhere in the file (the top is the usual place) with the
 same words:
 
 ```abc
-% abc.nvim: bars=4 beam=7/8:3,2,2 beam=4/4:none
+% abc.nvim: bars=4 beam=7/8:3,2,2 beam=4/4:none align=beat-group align-scope=global
 X:1
 M:7/8
 ```
@@ -268,6 +287,8 @@ require("abc").setup({
     bars = nil,                      -- bars per line (abc-tools default: 1)
     beam = { ["7/8"] = "3,2,2" },    -- beam grouping per meter; "none" disables
     auto_beam = true,                -- false: only group meters listed in `beam`
+    align = nil,                     -- "none" | "bars" | "beat-group"
+    align_scope = nil,               -- "consecutive" | "global"
   },
   fold = { enable = false },         -- see Folding for the other keys
   abc_tools_repo = "https://github.com/donuk/abc-tools.git",

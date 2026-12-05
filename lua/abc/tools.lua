@@ -84,6 +84,18 @@ local function set_bars(fmt, value, errors)
   fmt.bars = bars
 end
 
+local ALIGN_MODES = { "none", "bars", "beat-group" }
+local ALIGN_SCOPES = { "consecutive", "global" }
+
+-- `label` is the name the user wrote, which differs from `key` for `align-scope=`.
+local function set_choice(fmt, key, label, choices, value, errors)
+  if vim.tbl_contains(choices, value) then
+    fmt[key] = value
+  else
+    table.insert(errors, label .. " must be one of " .. table.concat(choices, ", ") .. ", got '" .. tostring(value) .. "'")
+  end
+end
+
 -- `pattern` is a string like "3,2,2" or "none", or a list of numbers.
 local function set_beam(fmt, meter, pattern, errors)
   local numerator = tostring(meter):match("^(%d+)/%d+$")
@@ -109,16 +121,21 @@ local function set_beam(fmt, meter, pattern, errors)
   fmt.beam[meter] = pattern
 end
 
--- Parses `bars=N`, `beam=METER:PATTERN` and `nobeam` words, as used on
--- commands and in `% abc.nvim:` comments. Returns the format and a list of errors.
+-- Parses `bars=N`, `beam=METER:PATTERN`, `nobeam`, `align=MODE` and
+-- `align-scope=SCOPE` words, as used on commands and in `% abc.nvim:` comments.
+-- Returns the format and a list of errors.
 local function parse_format_tokens(tokens)
   local fmt, errors = new_format(), {}
   for _, token in ipairs(tokens) do
-    local key, value = token:match("^(%w+)=(.*)$")
+    local key, value = token:match("^([%w-]+)=(.*)$")
     if token == "nobeam" then
       fmt.auto_beam = false
     elseif key == "bars" then
       set_bars(fmt, value, errors)
+    elseif key == "align" then
+      set_choice(fmt, "align", "align", ALIGN_MODES, value, errors)
+    elseif key == "align-scope" then
+      set_choice(fmt, "align_scope", "align-scope", ALIGN_SCOPES, value, errors)
     elseif key == "beam" then
       local meter, pattern = value:match("^([^:]+):(.+)$")
       if meter then
@@ -145,6 +162,12 @@ local function parse_format_table(raw)
   if raw.auto_beam ~= nil then
     fmt.auto_beam = raw.auto_beam and true or false
   end
+  if raw.align ~= nil then
+    set_choice(fmt, "align", "align", ALIGN_MODES, raw.align, errors)
+  end
+  if raw.align_scope ~= nil then
+    set_choice(fmt, "align_scope", "align_scope", ALIGN_SCOPES, raw.align_scope, errors)
+  end
   if type(raw.beam) == "table" then
     for meter, pattern in pairs(raw.beam) do
       set_beam(fmt, meter, pattern, errors)
@@ -160,6 +183,11 @@ local function apply_format(target, source, name)
   end
   if source.auto_beam ~= nil then
     target.auto_beam, target.from.auto_beam = source.auto_beam, name
+  end
+  for _, key in ipairs({ "align", "align_scope" }) do
+    if source[key] then
+      target[key], target.from[key] = source[key], name
+    end
   end
   for meter, pattern in pairs(source.beam or {}) do
     target.beam[meter], target.from.beam[meter] = pattern, name
@@ -222,6 +250,12 @@ local function format_args(fmt)
   if fmt.auto_beam == false then
     table.insert(args, "--no-beam")
   end
+  if fmt.align then
+    vim.list_extend(args, { "--align", fmt.align })
+  end
+  if fmt.align_scope then
+    vim.list_extend(args, { "--align-scope", fmt.align_scope })
+  end
   for _, meter in ipairs(sorted_meters(fmt)) do
     vim.list_extend(args, { "--beam", meter .. ":" .. fmt.beam[meter] })
   end
@@ -248,6 +282,8 @@ function M.format_info()
       .. " ("
       .. (fmt.from.auto_beam or "abc-tools default")
       .. ")",
+    "alignment: " .. (fmt.align or "none") .. " (" .. (fmt.from.align or "abc-tools default") .. ")",
+    "alignment scope: " .. (fmt.align_scope or "consecutive") .. " (" .. (fmt.from.align_scope or "abc-tools default") .. ")",
   }
   for _, meter in ipairs(sorted_meters(fmt)) do
     table.insert(lines, "beam " .. meter .. ": " .. fmt.beam[meter] .. " (" .. fmt.from.beam[meter] .. ")")
