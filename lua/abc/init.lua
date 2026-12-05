@@ -4,16 +4,18 @@ M.config = {
   python = "python3",
   wav_player = ":AbcPlayWav",
   include_headers = true,
-  -- Output layout for transforms. `bars` is the number of bars per line and
+  -- Output layout for transforms. `bars` is the number of bars per line,
   -- `beam` maps a meter to its beam grouping, e.g. { ["7/8"] = "3,2,2" } or
-  -- { ["4/4"] = "none" }. `align` pads lines so bars ("bars") or beat groups
+  -- { ["4/4"] = "none" }, `nest` rearranges parts and voices, e.g.
+  -- "voices-in-parts", `align` pads lines so bars ("bars") or beat groups
   -- ("beat-group") line up, and `align_scope` is "consecutive" (only
   -- neighbouring music lines) or "global" (the whole tune). Unset values use
-  -- the abc-tools defaults ("none" and "consecutive").
+  -- the abc-tools defaults ("as-is", "none" and "consecutive").
   format = {
     bars = nil,
     beam = {},
     auto_beam = true,
+    nest = nil,
     align = nil,
     align_scope = nil,
   },
@@ -82,6 +84,9 @@ function M.setup_mappings(prefix)
       "rebar every [count] beats, or prompt for the beats",
     },
     { { "n", "x" }, "f", "<Plug>(AbcFormat)", "reformat, [count] bars per line" },
+    { { "n", "x" }, "nv", ":AbcNestVoicesInParts<CR>", "nest each voice inside its part" },
+    { { "n", "x" }, "np", ":AbcNestPartsInVoices<CR>", "nest each part inside its voice" },
+    { { "n", "x" }, "ni", ":AbcNestInterleaved<CR>", "interleave the voices within each part" },
     { { "n", "x" }, "p", ":AbcPlay<CR>", "play" },
     { { "n" }, "s", ":AbcStop<CR>", "stop playing" },
   }

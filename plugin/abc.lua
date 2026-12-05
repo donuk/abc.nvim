@@ -11,6 +11,10 @@ local format_words = {
   "bars=",
   "beam=",
   "nobeam",
+  "nest=as-is",
+  "nest=voices-in-parts",
+  "nest=parts-in-voices",
+  "nest=interleaved",
   "align=none",
   "align=bars",
   "align=beat-group",
@@ -33,7 +37,7 @@ end, {
   range = "%",
   bang = true,
   complete = complete_words(vim.list_extend({ "diatonic", "flats" }, format_words)),
-  desc = "Transpose ABC notation: {amount} [diatonic] [flats] [bars=N] [beam=M:P] [nobeam]",
+  desc = "Transpose ABC notation: {amount} [diatonic] [flats] [bars=N] [beam=M:P] [nest=MODE] [nobeam]",
 })
 
 vim.api.nvim_create_user_command("AbcTransform", function(cmd)
@@ -43,7 +47,18 @@ end, {
   range = "%",
   bang = true,
   complete = function()
-    return { "transpose", "rekey", "rebar", "--load", "--bars-per-line", "--beam", "--no-beam" }
+    return {
+      "transpose",
+      "rekey",
+      "rebar",
+      "--load",
+      "--bars-per-line",
+      "--beam",
+      "--no-beam",
+      "--nest",
+      "--align",
+      "--align-scope",
+    }
   end,
   desc = "Run abc_transform.py operations on the range: {operation ...}",
 })
@@ -72,7 +87,7 @@ end, {
   range = "%",
   bang = true,
   complete = complete_words(format_words),
-  desc = "Change the key signature, keeping the sounding pitches: {key} [bars=N] [beam=M:P] [nobeam]",
+  desc = "Change the key signature, keeping the sounding pitches: {key} [bars=N] [beam=M:P] [nest=MODE] [nobeam]",
 })
 
 vim.api.nvim_create_user_command("AbcRebar", function(cmd)
@@ -82,7 +97,7 @@ end, {
   range = "%",
   bang = true,
   complete = complete_words(format_words),
-  desc = "Redraw barlines every {beats} beats: {beats} [bars=N] [beam=M:P] [nobeam]",
+  desc = "Redraw barlines every {beats} beats: {beats} [bars=N] [beam=M:P] [nest=MODE] [nobeam]",
 })
 
 vim.api.nvim_create_user_command("AbcFormat", function(cmd)
@@ -92,8 +107,24 @@ end, {
   range = "%",
   bang = true,
   complete = complete_words(format_words),
-  desc = "Reformat bars per line and beaming: [bars=N] [beam=M:P] [nobeam]",
+  desc = "Reformat bars per line, beaming and part/voice nesting: [bars=N] [beam=M:P] [nest=MODE] [nobeam]",
 })
+
+local nest_commands = {
+  { "AbcNestVoicesInParts", "voices-in-parts", "Nest each voice inside its part" },
+  { "AbcNestPartsInVoices", "parts-in-voices", "Nest each part inside its voice" },
+  { "AbcNestInterleaved", "interleaved", "Interleave the voices' bars within each part" },
+}
+for _, spec in ipairs(nest_commands) do
+  local name, mode, desc = unpack(spec)
+  vim.api.nvim_create_user_command(name, function(cmd)
+    require("abc.tools").nest_command(cmd, mode)
+  end, {
+    range = "%",
+    bang = true,
+    desc = desc .. " in the range; ! does the opposite of include_headers",
+  })
+end
 
 vim.api.nvim_create_user_command("AbcFormatInfo", function()
   require("abc.tools").format_info()
