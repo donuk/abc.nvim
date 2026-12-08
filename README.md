@@ -66,7 +66,7 @@ That gives these mappings:
 | `<leader>ab`        | rebar every [count] beats, or prompt        |
 | `<leader>ac`        | `:AbcCollapseVoices`                        |
 | `<leader>ae`        | `:AbcExpandVoices`                          |
-| `<leader>ai`        | `:AbcInstrumentTranspose`, prompts for concert or written; [count] is the amount |
+| `<leader>ai` / `aI` | `:AbcInstrumentTranspose written` / `concert` (no count) |
 | `<leader>af`        | reformat, [count] bars per line             |
 | `<leader>anv`       | nest each voice inside its part              |
 | `<leader>anp`       | nest each part inside its voice              |
@@ -115,22 +115,23 @@ reformat the text they touch.
 ## Instrument transposition
 
 ```vim
-:[range]AbcInstrumentTranspose {concert|written} [amount] [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
+:[range]AbcInstrumentTranspose {concert|written} [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
 ```
 
 For transposing instruments (a Bb clarinet or trumpet, an Eb alto sax, ...),
-this changes how the transposition is stored without changing how the tune
-sounds:
+this switches each voice between written and concert pitch by inverting the
+transposition marker it already has. No amount is guessed:
 
-- `concert` converts the notes to concert pitch and adds `%%transpose N`, so
-  notation software displays the written pitch.
-- `written` converts the notes to the instrument's written pitch and adds
-  `%%MIDI transpose -N`, so MIDI playback is still at concert pitch.
+- `concert` converts a voice whose `V:` line has `transpose=N` (written pitch):
+  the notes go down `N` semitones, `transpose=N` is removed and
+  `%%transpose -N` is added.
+- `written` converts a voice with a `%%transpose M` comment (concert pitch):
+  the notes go down `M` semitones, the comment is removed and `transpose=-M`
+  is added to the `V:` line.
 
-`amount` is the number of semitones `N`. Leave it out and abc-tools infers it
-from the voice's General MIDI program where it can. As with `:AbcRekey`,
-include the `K:` line in the range, since the key signature changes with the
-notes.
+Voices that are already in the target mode, or have no marker, are left
+alone. The key signature changes with the notes, so include the `K:` line in
+the range, as with `:AbcRekey`.
 
 These three commands need a version of abc-tools that has `collapse-voices`,
 `expand-voices` and `instrument-transpose`.
@@ -143,7 +144,7 @@ number of operations, which are applied left to right:
 :[range]AbcTransform {operation ...}
 :AbcTransform transpose -3 --flats rekey Cmin
 :AbcTransform expand-voices --note-order lowest
-:AbcTransform instrument-transpose concert --amount 2
+:AbcTransform instrument-transpose concert
 :AbcTransform --load ~/abc/my_transform.py transpose 2
 ```
 

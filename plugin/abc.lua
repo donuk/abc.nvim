@@ -188,7 +188,7 @@ end, {
   range = "%",
   bang = true,
   complete = complete_words(vim.list_extend({ "concert", "written" }, format_words)),
-  desc = "Switch between concert and written pitch: {concert|written} [amount] [bars=N] [nest=MODE] ...",
+  desc = "Switch between concert and written pitch: {concert|written} [bars=N] [nest=MODE] ...",
 })
 
 local transpose_plugs = {
