@@ -51,6 +51,9 @@ end, {
       "transpose",
       "rekey",
       "rebar",
+      "collapse-voices",
+      "expand-voices",
+      "instrument-transpose",
       "--load",
       "--bars-per-line",
       "--beam",
@@ -157,6 +160,36 @@ vim.keymap.set("x", "<Plug>(AbcFormat)", function()
   local bars = vim.v.count > 0 and vim.v.count or nil
   require("abc.tools").format_selection({ bars = bars })
 end, { desc = "AbcFormat selection, [count] bars per line" })
+
+vim.api.nvim_create_user_command("AbcCollapseVoices", function(cmd)
+  require("abc.tools").collapse_voices_command(cmd)
+end, {
+  nargs = "*",
+  range = "%",
+  bang = true,
+  complete = complete_words(vim.list_extend({ "highest", "lowest" }, format_words)),
+  desc = "Merge voices into one, simultaneous notes becoming chords: [highest|lowest] [bars=N] [nest=MODE] ...",
+})
+
+vim.api.nvim_create_user_command("AbcExpandVoices", function(cmd)
+  require("abc.tools").expand_voices_command(cmd)
+end, {
+  nargs = "*",
+  range = "%",
+  bang = true,
+  complete = complete_words(vim.list_extend({ "highest", "lowest" }, format_words)),
+  desc = "Split chords into separate voices: [highest|lowest] [bars=N] [nest=MODE] ...",
+})
+
+vim.api.nvim_create_user_command("AbcInstrumentTranspose", function(cmd)
+  require("abc.tools").instrument_transpose_command(cmd)
+end, {
+  nargs = "+",
+  range = "%",
+  bang = true,
+  complete = complete_words(vim.list_extend({ "concert", "written" }, format_words)),
+  desc = "Switch between concert and written pitch: {concert|written} [amount] [bars=N] [nest=MODE] ...",
+})
 
 local transpose_plugs = {
   { "AbcTransposeUp", 1, {} },

@@ -512,6 +512,33 @@ function M.format_lines(line1, line2, headers, fmt)
   M.transform_lines(line1, line2, {}, headers, fmt, "abc_format.py")
 end
 
+local NOTE_ORDERS = { highest = true, lowest = true }
+local INSTRUMENT_MODES = { concert = true, written = true }
+
+local function voices_args(operation, note_order)
+  local args = { operation }
+  if note_order then
+    vim.list_extend(args, { "--note-order", note_order })
+  end
+  return args
+end
+
+function M.collapse_voices_lines(line1, line2, note_order, headers, fmt)
+  M.transform_lines(line1, line2, voices_args("collapse-voices", note_order), headers, fmt)
+end
+
+function M.expand_voices_lines(line1, line2, note_order, headers, fmt)
+  M.transform_lines(line1, line2, voices_args("expand-voices", note_order), headers, fmt)
+end
+
+function M.instrument_transpose_lines(line1, line2, mode, amount, headers, fmt)
+  local args = { "instrument-transpose", mode }
+  if amount then
+    vim.list_extend(args, { "--amount", tostring(amount) })
+  end
+  M.transform_lines(line1, line2, args, headers, fmt)
+end
+
 function M.play_lines(line1, line2, args, headers)
   local player = require("abc.player")
   local input = range_input(vim.api.nvim_get_current_buf(), line1, line2, headers)
@@ -604,6 +631,49 @@ local function selection_range()
   end
   vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
   return first, last
+end
+
+-- `[highest|lowest] [format words]`
+local function voices_command(name, run)
+  return function(cmd)
+    local rest = vim.list_slice(cmd.fargs)
+    local note_order
+    if NOTE_ORDERS[rest[1]] then
+      note_order = table.remove(rest, 1)
+    end
+    local fmt = command_format(name, rest)
+    if fmt then
+      run(cmd.line1, cmd.line2, note_order, bang_headers(cmd), fmt)
+    end
+  end
+end
+
+M.collapse_voices_command = voices_command("AbcCollapseVoices", function(...)
+  M.collapse_voices_lines(...)
+end)
+
+M.expand_voices_command = voices_command("AbcExpandVoices", function(...)
+  M.expand_voices_lines(...)
+end)
+
+-- `{concert|written} [amount] [format words]`
+function M.instrument_transpose_command(cmd)
+  local mode = cmd.fargs[1]
+  if not INSTRUMENT_MODES[mode] then
+    return vim.notify("AbcInstrumentTranspose: first argument must be 'concert' or 'written'", vim.log.levels.ERROR)
+  end
+  local rest = vim.list_slice(cmd.fargs, 2)
+  local amount
+  if rest[1] and not rest[1]:find("=", 1, true) and rest[1] ~= "nobeam" then
+    amount = tonumber(table.remove(rest, 1))
+    if not amount or amount ~= math.floor(amount) then
+      return vim.notify("AbcInstrumentTranspose: amount must be an integer", vim.log.levels.ERROR)
+    end
+  end
+  local fmt = command_format("AbcInstrumentTranspose", rest)
+  if fmt then
+    M.instrument_transpose_lines(cmd.line1, cmd.line2, mode, amount, bang_headers(cmd), fmt)
+  end
 end
 
 function M.transpose_selection(amount, opts)

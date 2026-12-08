@@ -56,10 +56,19 @@ local function rebar_range(first, last, beats)
   require("abc.tools").rebar_lines(first, last, beats)
 end
 
+local function instrument_transpose_range(first, last, amount)
+  vim.ui.select({ "concert", "written" }, { prompt = "Instrument transpose to:" }, function(mode)
+    if mode then
+      require("abc.tools").instrument_transpose_lines(first, last, mode, amount)
+    end
+  end)
+end
+
 -- Set up mappings under `prefix`, e.g. setup_mappings("<leader>a") gives
--- <leader>au, <leader>ad, <leader>ar and so on. Transpose and rebar maps
--- accept a count in normal mode and act on the selection in visual mode;
--- rekey prompts on the command line, so it takes the range there too.
+-- <leader>au, <leader>ad, <leader>ar and so on. Transpose, rebar and
+-- instrument-transpose maps accept a count in normal mode and act on the
+-- selection in visual mode; rekey prompts on the command line, so it takes
+-- the range there too.
 function M.setup_mappings(prefix)
   prefix = prefix or "<leader>a"
   local mappings = {
@@ -82,6 +91,18 @@ function M.setup_mappings(prefix)
         end)
       end,
       "rebar every [count] beats, or prompt for the beats",
+    },
+    { { "n", "x" }, "c", ":AbcCollapseVoices<CR>", "collapse voices into one" },
+    { { "n", "x" }, "e", ":AbcExpandVoices<CR>", "expand chords into voices" },
+    {
+      { "n", "x" },
+      "i",
+      function()
+        local amount = vim.v.count > 0 and vim.v.count or nil
+        local first, last = current_range()
+        instrument_transpose_range(first, last, amount)
+      end,
+      "switch concert/written pitch, [count] semitones",
     },
     { { "n", "x" }, "f", "<Plug>(AbcFormat)", "reformat, [count] bars per line" },
     { { "n", "x" }, "nv", ":AbcNestVoicesInParts<CR>", "nest each voice inside its part" },

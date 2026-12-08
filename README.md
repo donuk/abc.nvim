@@ -64,6 +64,9 @@ That gives these mappings:
 | `<leader>aU` / `aD` | transpose up / down diatonically [count]    |
 | `<leader>ar`        | `:AbcRekey {key}` (also in visual mode)     |
 | `<leader>ab`        | rebar every [count] beats, or prompt        |
+| `<leader>ac`        | `:AbcCollapseVoices`                        |
+| `<leader>ae`        | `:AbcExpandVoices`                          |
+| `<leader>ai`        | `:AbcInstrumentTranspose`, prompts for concert or written; [count] is the amount |
 | `<leader>af`        | reformat, [count] bars per line             |
 | `<leader>anv`       | nest each voice inside its part              |
 | `<leader>anp`       | nest each part inside its voice              |
@@ -94,13 +97,53 @@ Both default to the whole buffer and need an abc-tools version that includes
 `abc_transform.py` (run `:AbcInstall` to update). Like transposing, they
 reformat the text they touch.
 
-`:AbcTranspose`, `:AbcRekey`, `:AbcRebar` and the mappings all run
-`abc_transform.py`. You can call it directly with any number of operations,
-which are applied left to right:
+## Voices
+
+```vim
+:[range]AbcExpandVoices [highest|lowest] [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
+:[range]AbcCollapseVoices [highest|lowest] [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
+```
+
+- `:AbcExpandVoices` splits a single voice into several: chords and
+  simultaneous notes are spread across voices, the highest note going to
+  voice 1 (`lowest` reverses that). Chord symbols move to a separate `chords`
+  voice that holds only rests and symbols.
+- `:AbcCollapseVoices` merges the voices into one, turning notes that start
+  together into chords and collecting the chord symbols. `highest` or
+  `lowest` sets the order of the notes inside each chord.
+
+## Instrument transposition
+
+```vim
+:[range]AbcInstrumentTranspose {concert|written} [amount] [bars=N] [beam=METER:PATTERN] [nest=MODE] [nobeam]
+```
+
+For transposing instruments (a Bb clarinet or trumpet, an Eb alto sax, ...),
+this changes how the transposition is stored without changing how the tune
+sounds:
+
+- `concert` converts the notes to concert pitch and adds `%%transpose N`, so
+  notation software displays the written pitch.
+- `written` converts the notes to the instrument's written pitch and adds
+  `%%MIDI transpose -N`, so MIDI playback is still at concert pitch.
+
+`amount` is the number of semitones `N`. Leave it out and abc-tools infers it
+from the voice's General MIDI program where it can. As with `:AbcRekey`,
+include the `K:` line in the range, since the key signature changes with the
+notes.
+
+These three commands need a version of abc-tools that has `collapse-voices`,
+`expand-voices` and `instrument-transpose`.
+
+`:AbcTranspose`, `:AbcRekey`, `:AbcRebar`, the voice and instrument commands
+and the mappings all run `abc_transform.py`. You can call it directly with any
+number of operations, which are applied left to right:
 
 ```vim
 :[range]AbcTransform {operation ...}
 :AbcTransform transpose -3 --flats rekey Cmin
+:AbcTransform expand-voices --note-order lowest
+:AbcTransform instrument-transpose concert --amount 2
 :AbcTransform --load ~/abc/my_transform.py transpose 2
 ```
 
